@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>我的衣柜</title>
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="model.js?v=7" defer></script>
+<script src="app.js?v=7" defer></script>
+</head>
+<body>
+<main>
+<header class="cover">
+<div class="cover-title"><h1>我的衣柜</h1></div>
+<div class="cover-image" aria-hidden="true"></div>
+</header>
+<div class="toolbar"><label class="search"><span aria-hidden="true"></span><input id="search" type="search" placeholder="搜索衣服" aria-label="搜索衣服"></label><button id="backup" class="quiet">备份</button><button id="add" class="primary">＋ 录入</button></div>
+<nav id="categories" aria-label="衣服分类"></nav>
+<nav id="sleeve-filters" aria-label="按袖长筛选"></nav>
+<div class="collection-bar">
+<p id="count" class="muted"></p>
+<button id="outfit-toggle" class="quiet" type="button" aria-pressed="false">搭配衣服</button>
+</div>
+<section id="outfit" class="outfit" aria-labelledby="outfit-title" hidden>
+<div class="dialog-head"><h2 id="outfit-title">搭配预览</h2><button id="clear-outfit" type="button" hidden>清空</button></div>
+<p id="outfit-status" role="status"></p>
+<div id="model-styles" class="model-styles" role="group" aria-label="模特发型">
+<button type="button" data-model="ponytail" aria-pressed="true">高马尾</button>
+<button type="button" data-model="straight" aria-pressed="false">披肩直发</button>
+</div>
+<div class="outfit-layout">
+<div id="outfit-model" class="outfit-model" aria-label="模特搭配预览">
+<img id="model-base" class="model-base" src="studio-models-v2.jpg" data-hair="ponytail" alt="高马尾模特" loading="lazy">
+<div id="model-layers"></div>
+</div>
+<div id="outfit-grid" aria-label="已选衣物"></div>
+</div>
+<p class="model-tip">同一部位显示最后选中的衣物。用纯色背景拍摄，叠穿效果更清楚。</p>
+</section>
+<section id="grid" aria-label="衣服列表"></section>
+<section id="empty" hidden><img src="icon-180.png" class="empty-icon" width="52" height="52" alt=""><h2 id="empty-title"></h2><p id="empty-text"></p><button id="first" class="primary">录入第一件</button></section>
+<p id="notice" role="status"></p>
+</main>
+<dialog id="editor"><form id="item-form">
+<div class="dialog-head"><h2 id="editor-title">录入衣服</h2><button type="button" class="quiet" data-close="editor">关闭</button></div>
+<div id="photo-area"><img id="preview" hidden alt="衣服照片预览"><div class="photo-actions"><button type="button" id="camera-button">拍照</button><button type="button" id="album-button">从相册选择</button></div></div>
+<input id="camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="album" type="file" accept="image/*" hidden>
+<div class="fields">
+<label>分类<select id="category" required></select></label>
+<label id="sleeve-field" hidden>袖长<select id="sleeve"><option value="">未标注</option><option>长袖</option><option>短袖</option><option>无袖</option></select></label>
+<label>名称<input id="name" maxlength="80" placeholder="例如 白色棉衬衫"></label>
+<label>颜色<input id="color" maxlength="40" placeholder="例如 白色"></label>
+<label>季节<select id="season"><option value="">未设置</option><option>春秋</option><option>夏季</option><option>冬季</option><option>四季</option></select></label>
+<label class="wide">备注<textarea id="notes" maxlength="500" rows="2"></textarea></label>
+</div>
+<p id="form-status" role="status"></p>
+<footer><button id="remove" type="button" class="danger" hidden>删除</button><button id="save" class="primary" type="submit">保存</button></footer>
+</form></dialog>
+<dialog id="backup-dialog">
+<div class="dialog-head"><h2>衣柜备份</h2><button class="quiet" data-close="backup-dialog">关闭</button></div>
+<p>备份包含衣服照片和资料。导入时会添加缺少的衣服，保留手机上已有的记录。</p>
+<div class="photo-actions"><button class="primary" id="export">导出备份</button><button id="import">导入备份</button></div>
+<input id="backup-file" type="file" accept=".json,application/json" hidden>
+<p id="backup-status" role="status"></p>
+</dialog>
+</body>
+</html>
