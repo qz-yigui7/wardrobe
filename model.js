@@ -128,7 +128,7 @@ function loadPuter() {
   if (puterState !== 'idle') return;
   puterState = 'loading';
   const script = document.createElement('script');
-  script.src = 'https://js.puter.com/v2/';
+  script.src = './vendor/puter-2.6.5.js';
   const finish = () => {
     tryOnAvailable = Boolean(window.puter?.ai && window.puter?.auth);
     puterState = tryOnAvailable ? 'ready' : 'unavailable';
@@ -149,7 +149,7 @@ function updateTryOn() {
     : {
       idle: usePuter ? '选中衣物后可连接试穿服务。' : '试穿服务尚未连接。',
       loading: '正在连接试穿服务…',
-      unavailable: '当前网络无法连接试穿服务。衣柜其他功能仍可用。'
+      unavailable: '试穿组件未载入。请关闭衣柜后重新打开再试。'
     }[puterState];
 }
 
