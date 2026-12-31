@@ -29,6 +29,24 @@ async function makeOutfitImage(items) {
   const sourceX = model.dataset.hair === 'straight' ? model.naturalWidth - half : 0;
   modelContext.drawImage(model, sourceX, 0, half, model.naturalHeight, 0, 0, modelCanvas.width, modelCanvas.height);
 
+  const origin = stage.getBoundingClientRect();
+  const layers = [...stage.querySelectorAll('.model-layer')].map(image => ({
+    image,
+    box: image.getBoundingClientRect(),
+    style: getComputedStyle(image)
+  })).sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex));
+  for (const {image, box, style} of layers) {
+    await image.decode();
+    const fit = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
+    const drawnWidth = image.naturalWidth * fit;
+    const drawnHeight = image.naturalHeight * fit;
+    const alignBottom = style.objectPosition === '50% 100%' || style.objectPosition.endsWith('bottom');
+    const topOffset = alignBottom ? box.height - drawnHeight : 0;
+    const x = (box.left - origin.left + (box.width - drawnWidth) / 2) * raster;
+    const y = (box.top - origin.top + topOffset) * raster;
+    modelContext.drawImage(image, x, y, drawnWidth * raster, drawnHeight * raster);
+  }
+
   const tile = 260;
   const columns = Math.min(3, items.length);
   const rows = Math.ceil(items.length / columns);
