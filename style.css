@@ -257,3 +257,7 @@ footer { justify-content: flex-end; }
 .model-styles { display: flex; gap: 8px; margin: 10px 0; }
 .model-styles button { background: var(--paper); }
 .model-styles button[aria-pressed=true] { background: #1d1d1f; color: white; }
+.try-on { margin-top: 14px; }
+#try-on-status { color: var(--muted); margin: 8px 0; }
+#try-on-result { width: min(100%, 370px); display: block; border-radius: 15px; margin-bottom: 10px; }
+#save-try-on { color: var(--blue); display: inline-block; padding: 10px 0; }

@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>我的衣柜</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="model.js?v=7" defer></script>
-<script src="app.js?v=7" defer></script>
+<meta name="wardrobe-try-on" content="puter">
+<script src="model.js?v=11" defer></script>
+<script src="app.js?v=11" defer></script>
 </head>
 <body>
 <main>
@@ -38,6 +39,12 @@
 <div id="model-layers"></div>
 </div>
 <div id="outfit-grid" aria-label="已选衣物"></div>
+</div>
+<div class="try-on">
+<button id="generate-try-on" class="primary" type="button" disabled>生成试穿图</button>
+<p id="try-on-status" role="status"></p>
+<img id="try-on-result" alt="生成的全身试穿图" hidden>
+<a id="save-try-on" download="衣柜试穿.jpg" hidden>保存试穿图</a>
 </div>
 <p class="model-tip">同一部位显示最后选中的衣物。用纯色背景拍摄，叠穿效果更清楚。</p>
 </section>

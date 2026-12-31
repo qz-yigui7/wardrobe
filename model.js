@@ -96,6 +96,9 @@ async function garmentCutout(item) {
 
 function renderModel(items) {
   const slots = new Map(items.map(item => [modelSlots.get(item.category), item]));
+  tryOnGarments = Array.from(slots.values(), ({category, photo}) => ({category, photo}));
+  if (usePuter && tryOnGarments.length) loadPuter();
+  updateTryOn();
   const layers = Array.from(slots, ([slot, item]) => {
     const layer = document.createElement('img');
     const skirt = slot === 'dress' && !item.sleeve && !/连衣|连身/.test(item.name);
@@ -108,4 +111,140 @@ function renderModel(items) {
     return layer;
   });
   document.getElementById('model-layers').replaceChildren(...layers);
+}
+
+const generateButton = document.getElementById('generate-try-on');
+const tryOnStatus = document.getElementById('try-on-status');
+const tryOnResult = document.getElementById('try-on-result');
+const saveTryOn = document.getElementById('save-try-on');
+let tryOnAvailable = false;
+let tryOnRunning = false;
+let tryOnGarments = [];
+let resultUrl;
+const usePuter = document.querySelector('meta[name="wardrobe-try-on"]')?.content === 'puter';
+let puterState = 'idle';
+
+function loadPuter() {
+  if (puterState !== 'idle') return;
+  puterState = 'loading';
+  const script = document.createElement('script');
+  script.src = 'https://js.puter.com/v2/';
+  const finish = () => {
+    tryOnAvailable = Boolean(window.puter?.ai && window.puter?.auth);
+    puterState = tryOnAvailable ? 'ready' : 'unavailable';
+    updateTryOn();
+  };
+  script.onload = finish;
+  script.onerror = finish;
+  document.head.append(script);
+}
+
+function updateTryOn() {
+  generateButton.disabled = !tryOnAvailable || tryOnRunning || tryOnGarments.length === 0;
+  if (tryOnRunning) return;
+  tryOnStatus.textContent = tryOnAvailable
+    ? (usePuter
+      ? '首次生成需要登录 Puter。仅发送本次选中的衣物照片和模特图。'
+      : '点生成后，仅本次选中的衣物照片和模特图会发送给试穿服务。')
+    : {
+      idle: usePuter ? '选中衣物后可连接试穿服务。' : '试穿服务尚未连接。',
+      loading: '正在连接试穿服务…',
+      unavailable: '当前网络无法连接试穿服务。衣柜其他功能仍可用。'
+    }[puterState];
+}
+
+async function createModelPhoto(straight) {
+  const image = document.getElementById('model-base');
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  const width = Math.floor(image.naturalWidth / 2);
+  canvas.width = width;
+  canvas.height = image.naturalHeight;
+  canvas.getContext('2d').drawImage(image, straight ? image.naturalWidth - width : 0, 0,
+    width, image.naturalHeight, 0, 0, width, image.naturalHeight);
+  return canvas.toDataURL('image/jpeg', 0.9);
+}
+
+async function generateLocally(model, garments) {
+  const response = await fetch('./api/try-on', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({model, garments})
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.error || '生成失败，请稍后重试。');
+  }
+  const blob = await response.blob();
+  if (blob.type !== 'image/jpeg' || !blob.size) throw new Error('试穿服务没有返回图片。');
+  return blob;
+}
+
+async function generateWithPuter(model, garments) {
+  const prompt = [
+    'Generate one full-body studio virtual try-on image.',
+    'The first photo is the model. Preserve her identity, hairstyle, body proportions, pose, framing and background.',
+    'Dress her in the remaining reference garments in order: ' + garments.map(item => item.category).join(', ') + '.',
+    'Preserve colors, prints, textures, pockets and cuts. Shape sleeves, waist, hems and fabric folds around her pose.',
+    'Remove hangers, use realistic fabric draping, and retain the base outfit where no replacement is supplied.',
+    'Show head to toe without captions or collage.'
+  ].join(' ');
+  const image = await puter.ai.txt2img(prompt, {
+    model: 'gpt-image-2.6-flare',
+    width: 1024,
+    height: 1536,
+    quality: 'medium',
+    input_images: [model, ...garments.map(item => item.photo)]
+  });
+  if (!image?.src) throw new Error('试穿服务没有返回图片。');
+  const response = await fetch(image.src);
+  if (!response.ok) throw new Error('试穿图已生成，但无法读取图片。');
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/') || !blob.size) throw new Error('试穿服务没有返回有效图片。');
+  return blob;
+}
+
+generateButton.onclick = async () => {
+  const garments = tryOnGarments;
+  const straight = document.getElementById('model-base').dataset.hair === 'straight';
+  tryOnRunning = true;
+  updateTryOn();
+  try {
+    if (usePuter && !puter.auth.isSignedIn()) {
+      tryOnStatus.textContent = '请在弹出的窗口登录 Puter。';
+      await puter.auth.signIn();
+    }
+    tryOnStatus.textContent = '正在生成试穿图，请保持页面打开…';
+    const model = await createModelPhoto(straight);
+    const blob = await (usePuter ? generateWithPuter(model, garments) : generateLocally(model, garments));
+    const extension = {'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'}[blob.type] || 'png';
+    saveTryOn.download = '衣柜试穿.' + extension;
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    resultUrl = URL.createObjectURL(blob);
+    tryOnResult.src = saveTryOn.href = resultUrl;
+    tryOnResult.hidden = saveTryOn.hidden = false;
+    tryOnStatus.textContent = '试穿图已生成，可保存到设备。';
+  } catch (error) {
+    const code = error?.errorCode || error?.code || error?.error;
+    const messages = {
+      insufficient_funds: 'Puter 免费额度不足。请等额度刷新，衣柜其他功能仍可用。',
+      subscription_required: '当前 Puter 账号无法免费使用此模型，试穿未生成。',
+      phone_verification_required: 'Puter 要求验证手机号，完成验证后可以重试。',
+      card_verification_required: 'Puter 要求验证银行卡。可以关闭窗口，试穿未生成。',
+      popup_blocked: '登录弹窗被拦截，请用 Safari 打开衣柜后重试。',
+      auth_window_closed: '登录窗口已关闭，点生成可重新登录。'
+    };
+    tryOnStatus.textContent = messages[code] ||
+      (error instanceof TypeError ? '网络连接失败，请重试。' : error?.message || '生成失败，请稍后重试。');
+  } finally {
+    tryOnRunning = false;
+    generateButton.disabled = !tryOnAvailable || tryOnGarments.length === 0;
+  }
+};
+
+updateTryOn();
+if (!usePuter) {
+  fetch('./api/try-on', {cache: 'no-store'}).then(response => response.json()).then(status => {
+    tryOnAvailable = status.available === true;
+  }).catch(() => {}).finally(updateTryOn);
 }
