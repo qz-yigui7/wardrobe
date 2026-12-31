@@ -6,12 +6,13 @@
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>我的衣柜</title>
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="wardrobe-try-on" content="puter">
-<script src="model.js?v=12" defer></script>
-<script src="app.js?v=12" defer></script>
+<script src="model.js?v=14" defer></script>
+<script src="cutout.js?v=14" defer></script>
+<script src="board.js?v=14" defer></script>
+<script src="app.js?v=14" defer></script>
 </head>
 <body>
 <main>
@@ -27,11 +28,12 @@
 <button id="outfit-toggle" class="quiet" type="button" aria-pressed="false">搭配衣服</button>
 </div>
 <section id="outfit" class="outfit" aria-labelledby="outfit-title" hidden>
-<div class="dialog-head"><h2 id="outfit-title">搭配预览</h2><button id="clear-outfit" type="button" hidden>清空</button></div>
+<div class="dialog-head"><h2 id="outfit-title">搭配板</h2><button id="clear-outfit" type="button" hidden>清空</button></div>
 <p id="outfit-status" role="status"></p>
 <div id="model-styles" class="model-styles" role="group" aria-label="模特发型">
 <button type="button" data-model="ponytail" aria-pressed="true">高马尾</button>
 <button type="button" data-model="straight" aria-pressed="false">披肩直发</button>
+<button id="show-overlay" type="button" aria-pressed="false">显示叠穿</button>
 </div>
 <div class="outfit-layout">
 <div id="outfit-model" class="outfit-model" aria-label="模特搭配预览">
@@ -40,18 +42,23 @@
 </div>
 <div id="outfit-grid" aria-label="已选衣物"></div>
 </div>
-<div class="try-on">
-<button id="generate-try-on" class="primary" type="button" disabled>生成试穿图</button>
-<p id="try-on-status" role="status"></p>
-<img id="try-on-result" alt="生成的全身试穿图" hidden>
-<a id="save-try-on" download="衣柜试穿.jpg" hidden>保存试穿图</a>
-</div>
-<p class="model-tip">同一部位显示最后选中的衣物。用纯色背景拍摄，叠穿效果更清楚。</p>
+<p id="cutout-status" role="status"></p>
+<div class="board-actions"><button id="export-outfit" class="primary" type="button" hidden>生成搭配图</button></div>
+<p id="board-error" role="status" hidden></p>
 </section>
 <section id="grid" aria-label="衣服列表"></section>
 <section id="empty" hidden><img src="icon-180.png" class="empty-icon" width="52" height="52" alt=""><h2 id="empty-title"></h2><p id="empty-text"></p><button id="first" class="primary">录入第一件</button></section>
 <p id="notice" role="status"></p>
 </main>
+<dialog id="outfit-image-dialog" aria-labelledby="outfit-image-title">
+<div class="dialog-head"><h2 id="outfit-image-title">搭配图</h2><button type="button" class="quiet" data-close="outfit-image-dialog">关闭</button></div>
+<img id="outfit-image" alt="模特和已选衣物的搭配图">
+<div class="board-actions">
+<a id="download-outfit" class="primary" download="我的搭配.jpg">下载图片</a>
+<button id="share-outfit" type="button" hidden>分享或保存到相册</button>
+</div>
+<p id="outfit-image-status" role="status" hidden></p>
+</dialog>
 <dialog id="editor"><form id="item-form">
 <div class="dialog-head"><h2 id="editor-title">录入衣服</h2><button type="button" class="quiet" data-close="editor">关闭</button></div>
 <div id="photo-area"><img id="preview" hidden alt="衣服照片预览"><div class="photo-actions"><button type="button" id="camera-button">拍照</button><button type="button" id="album-button">从相册选择</button></div></div>

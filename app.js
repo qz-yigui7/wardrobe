@@ -58,13 +58,36 @@ function clothingCard(item, onClick) {
   return card;
 }
 
+const outfitOrder = ['上衣', '外套', '裙装', '裤装', '鞋履', '配饰', '其他'];
+
+function selectedOutfit() {
+  return items.filter(item => selectedItems.has(item.id))
+    .sort((a, b) => outfitOrder.indexOf(a.category) - outfitOrder.indexOf(b.category));
+}
+
+function updateModelOverlay() {
+  const show = $('show-overlay').getAttribute('aria-pressed') === 'true';
+  renderModel(show ? Array.from(selectedItems, id => items.find(item => item.id === id)).filter(Boolean) : []);
+}
+
+$('show-overlay').onclick = () => {
+  const enable = $('show-overlay').getAttribute('aria-pressed') !== 'true';
+  $('show-overlay').setAttribute('aria-pressed', String(enable));
+  $('show-overlay').textContent = enable ? '隐藏叠穿' : '显示叠穿';
+  updateModelOverlay();
+};
+
+$('export-outfit').onclick = () => showOutfitImage(selectedOutfit());
+
 function renderOutfit() {
   $('outfit').hidden = !outfitMode && selectedItems.size === 0;
   $('outfit-toggle').setAttribute('aria-pressed', String(outfitMode));
   $('outfit-toggle').textContent = outfitMode ? '完成选择' : selectedItems.size ? '继续搭配' : '搭配衣服';
   if ($('outfit').hidden) return;
-  const selected = items.filter(item => selectedItems.has(item.id));
-  renderModel(Array.from(selectedItems, id => items.find(item => item.id === id)).filter(Boolean));
+  const selected = selectedOutfit();
+  updateModelOverlay();
+  $('export-outfit').hidden = selected.length === 0;
+  $('show-overlay').hidden = selected.length === 0;
   $('clear-outfit').hidden = selected.length === 0;
   $('outfit-status').textContent = selected.length
     ? '已选 ' + selected.length + ' 件，点击预览中的衣物可移除。'
@@ -75,9 +98,12 @@ function renderOutfit() {
       render();
       ($('outfit-grid').querySelector('button') || $('outfit-toggle')).focus();
     });
+    card.querySelector('img').src = outfitPhoto(item);
     card.setAttribute('aria-label', '从搭配移除' + (item.name || item.category));
     return card;
   }));
+  if (!selected.length) $('cutout-status').textContent = '';
+  processOutfitCutouts();
 }
 
 function render() {
