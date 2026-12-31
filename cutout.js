@@ -7,7 +7,7 @@ function outfitPhoto(item) {
 }
 
 function requestCutoutMask(rgba) {
-  cutoutWorker ??= new Worker('./cutout-worker.js?v=17');
+  cutoutWorker ??= new Worker('./cutout-worker.js?v=18');
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       cutoutWorker.terminate();
@@ -29,7 +29,7 @@ function requestCutoutMask(rgba) {
   });
 }
 
-async function cutOutPhoto(source) {
+async function cutOutPhoto(source, category) {
   const image = new Image();
   image.src = source;
   await image.decode();
@@ -53,7 +53,8 @@ async function cutOutPhoto(source) {
   context.clearRect(0, 0, width, height);
   context.drawImage(image, 0, 0, width, height);
   const photo = context.getImageData(0, 0, width, height);
-  const refined = refineMatte(photo.data, enlargedMask.data, width, height);
+  const guided = refineMatte(photo.data, enlargedMask.data, width, height);
+  const refined = cleanOutfitMatte(photo.data, guided, width, height, category === '鞋履');
   let left = width, top = height, right = 0, bottom = 0;
   for (let i = 0; i < refined.length; i++) {
     photo.data[i * 4 + 3] = refined[i];
@@ -86,7 +87,7 @@ async function processOutfitCutouts() {
       status.textContent = '正在为选中的衣物去背景…';
       exportButton.disabled = true;
       try {
-        const cutout = await cutOutPhoto(item.photo);
+        const cutout = await cutOutPhoto(item.photo, item.category);
         outfitCutouts.set(item, cutout);
       } catch (error) {
         console.warn('Outfit background removal:', error.message);
