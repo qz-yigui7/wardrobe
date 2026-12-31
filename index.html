@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>我的衣柜</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="matte.js?v=21" defer></script>
-<script src="cutout.js?v=21" defer></script>
-<script src="board.js?v=21" defer></script>
-<script src="app.js?v=21" defer></script>
+<script src="matte.js?v=22" defer></script>
+<script src="cutout.js?v=22" defer></script>
+<script src="board.js?v=22" defer></script>
+<script src="app.js?v=22" defer></script>
 </head>
 <body>
 <main>
@@ -23,15 +23,15 @@
 </section>
 <div class="toolbar">
 <button id="open-menu" class="quiet" type="button" aria-controls="wardrobe-menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span> 菜单</button>
-<label class="search"><span aria-hidden="true"></span><input id="search" type="search" placeholder="搜索衣服" aria-label="搜索衣服"></label>
+<label class="search" hidden><span aria-hidden="true"></span><input id="search" type="search" placeholder="搜索衣服" aria-label="搜索衣服"></label>
 </div>
-<p id="count" class="muted"></p>
+<p id="count" class="muted" hidden></p>
 <section id="outfit-canvas" aria-label="搭配画布" hidden></section>
 <div id="outfit-size" hidden>
 <button id="outfit-smaller" type="button" class="quiet">− 缩小</button>
 <button id="outfit-larger" type="button" class="quiet">＋ 放大</button>
 </div>
-<section id="grid" aria-label="衣服列表"></section>
+<section id="grid" aria-label="衣服列表" hidden></section>
 <section id="empty" hidden><img src="icon-180.png" class="empty-icon" width="52" height="52" alt=""><h2 id="empty-title"></h2><p id="empty-text"></p></section>
 <p id="board-error" role="status" hidden></p>
 <p id="notice" role="status"></p>
@@ -40,6 +40,7 @@
 <div class="dialog-head"><h2 id="menu-title">衣柜菜单</h2><button class="quiet" type="button" data-close="wardrobe-menu">关闭</button></div>
 <div class="menu-actions">
 <button id="add" class="primary" type="button">＋ 录入衣物</button>
+<button id="browse-wardrobe" class="quiet" type="button">查看衣柜</button>
 <button id="outfit-toggle" class="quiet" type="button" aria-pressed="false">搭配衣服</button>
 <button id="export-outfit" class="quiet" type="button" hidden>生成搭配图</button>
 <button id="clear-outfit" class="quiet" type="button" hidden>清空搭配</button>

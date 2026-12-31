@@ -102,6 +102,8 @@ const outfitSize = document.getElementById('outfit-size');
 const smaller = document.getElementById('outfit-smaller');
 const larger = document.getElementById('outfit-larger');
 let activePiece;
+let pinch;
+let cancelOutfitDrag;
 
 function outfitPosition(x, y, width) {
   const half = width / 2;
@@ -132,10 +134,9 @@ function renderOutfitCanvas(items) {
     if (!position) continue;
     const piece = document.createElement('button');
     piece.type = 'button';
-    piece.style.width = position.width * 100 + '%';
+    piece.dataset.outfitPiece = item.id;
+    styleOutfitPiece(piece, position);
     piece.setAttribute('aria-pressed', String(item.id === activePiece));
-    piece.style.left = position.x * 100 + '%';
-    piece.style.top = position.y * 100 + '%';
     const image = document.createElement('img');
     image.src = outfitPhoto(item);
     image.alt = '';
@@ -192,6 +193,10 @@ function enableOutfitDrag(piece, item, placed) {
     outfitCanvas.onpointermove = current => {
       if (current.pointerId === pointerId) move(current);
     };
+    cancelOutfitDrag = () => {
+      image.remove();
+      outfitCanvas.onpointermove = outfitCanvas.onpointerup = null;
+    };
     outfitCanvas.onpointerup = current => {
       if (current.pointerId !== pointerId) return;
       if (placed && Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) < 5) {
@@ -206,7 +211,59 @@ function enableOutfitDrag(piece, item, placed) {
     };
     outfitCanvas.onlostpointercapture = () => {
       image.remove();
+      cancelOutfitDrag = null;
       outfitCanvas.onpointermove = outfitCanvas.onpointerup = outfitCanvas.onlostpointercapture = null;
     };
   };
 }
+
+function styleOutfitPiece(piece, position) {
+  piece.style.width = position.width * 100 + '%';
+  piece.style.left = position.x * 100 + '%';
+  piece.style.top = position.y * 100 + '%';
+}
+
+function touchDistance(first, second) {
+  return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+}
+
+outfitCanvas.addEventListener('touchstart', event => {
+  if (pinch || event.touches.length !== 2) return;
+  const [first, second] = event.touches;
+  if (!outfitCanvas.contains(first.target) || !outfitCanvas.contains(second.target)) return;
+  const piece = first.target.closest('[data-outfit-piece]') || second.target.closest('[data-outfit-piece]');
+  const distance = touchDistance(first, second);
+  if (!piece || distance === 0) return;
+  event.preventDefault();
+  cancelOutfitDrag?.();
+  activePiece = piece.dataset.outfitPiece;
+  pinch = {
+    id: activePiece,
+    fingers: [first.identifier, second.identifier],
+    distance,
+    position: outfitPositions.get(activePiece)
+  };
+}, {passive: false});
+
+outfitCanvas.addEventListener('touchmove', event => {
+  if (!pinch) return;
+  event.preventDefault();
+  const [first, second] = pinch.fingers.map(id =>
+    Array.from(event.touches).find(touch => touch.identifier === id));
+  if (!first || !second) return;
+  const {x, y, width} = pinch.position;
+  const ratio = touchDistance(first, second) / pinch.distance;
+  const position = outfitPosition(x, y, Math.min(.8, Math.max(.16, width * ratio)));
+  outfitPositions.set(pinch.id, position);
+  const piece = outfitCanvas.querySelector('[data-outfit-piece="' + CSS.escape(pinch.id) + '"]');
+  if (piece) styleOutfitPiece(piece, position);
+}, {passive: false});
+
+function finishOutfitPinch(event) {
+  if (!pinch || !Array.from(event.changedTouches).some(touch => pinch.fingers.includes(touch.identifier))) return;
+  pinch = null;
+  renderOutfitCanvas(selectedOutfit());
+}
+
+outfitCanvas.addEventListener('touchend', finishOutfitPinch);
+outfitCanvas.addEventListener('touchcancel', finishOutfitPinch);

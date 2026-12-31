@@ -281,3 +281,4 @@ footer { justify-content: flex-end; }
 .arranging #outfit-grid button:only-child { flex: 0 0 clamp(88px, 28vw, 140px); }
 #outfit-canvas button[aria-pressed=true] { outline: 1px dashed var(--blue); outline-offset: -1px; }
 #outfit-size { display: flex; gap: 8px; justify-content: center; }
+#outfit-canvas { touch-action: none; }

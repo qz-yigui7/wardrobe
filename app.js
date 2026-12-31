@@ -6,6 +6,7 @@ let database;
 let items = [];
 let activeCategory = '';
 let activeSleeve = '';
+let browsingWardrobe = false;
 let outfitMode = false;
 let arrangingOutfit = false;
 const selectedItems = new Set();
@@ -127,8 +128,9 @@ function render() {
     [item.name, item.category, sleeveOf(item), item.color, item.season, item.notes]
       .some(value => value.toLowerCase().includes(query))
   );
-  $('count').hidden = $('grid').hidden = arrangingOutfit;
-  $('search').closest('label').hidden = arrangingOutfit;
+  const showWardrobe = outfitMode || (browsingWardrobe && !arrangingOutfit);
+  $('count').hidden = $('grid').hidden = !showWardrobe;
+  $('search').closest('label').hidden = !showWardrobe;
   $('count').textContent = visible.length + ' 件衣服';
   $('grid').replaceChildren(...visible.map(item => {
     const card = clothingCard(item, () => {
@@ -147,7 +149,7 @@ function render() {
     if (outfitMode) card.setAttribute('aria-pressed', String(selectedItems.has(item.id)));
     return card;
   }));
-  $('empty').hidden = arrangingOutfit || visible.length > 0;
+  $('empty').hidden = !showWardrobe || visible.length > 0;
   $('empty-title').textContent = items.length ? '没有符合条件的衣服' : '衣柜还是空的';
   $('empty-text').textContent = items.length ? '试试其他分类或搜索词。' : '拍一张照片，把第一件衣服放进衣柜。';
   renderOutfit();
@@ -292,6 +294,8 @@ for (const category of ['', ...categories]) {
   button.textContent = category || '全部';
   button.onclick = () => {
     closeMenu();
+    browsingWardrobe = true;
+    arrangingOutfit = false;
     activeCategory = category;
     if (category && !sleeveCategories.has(category)) activeSleeve = '';
     updateTabs();
@@ -305,6 +309,8 @@ for (const sleeve of ['', ...sleeveLengths, '未标注']) {
   button.textContent = sleeve || '不限袖长';
   button.onclick = () => {
     closeMenu();
+    browsingWardrobe = true;
+    arrangingOutfit = false;
     activeSleeve = sleeve;
     updateTabs();
     render();
@@ -315,6 +321,13 @@ updateTabs();
 $('category').append(new Option('请选择', ''), ...categories.map(category => new Option(category)));
 $('category').onchange = updateSleeveField;
 $('search').oninput = render;
+$('browse-wardrobe').onclick = () => {
+  closeMenu();
+  browsingWardrobe = true;
+  arrangingOutfit = false;
+  outfitMode = false;
+  render();
+};
 $('outfit-toggle').onclick = () => {
   closeMenu();
   arrangingOutfit = outfitMode && selectedItems.size > 0;
