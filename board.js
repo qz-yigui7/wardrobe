@@ -19,13 +19,13 @@ async function makeOutfitImage(items, positions) {
   if (positions) {
     const canvas = document.createElement('canvas');
     const size = 1200;
-    const tileSize = size * .36;
     canvas.width = canvas.height = size;
     const context = canvas.getContext('2d');
     context.fillStyle = '#fff';
     context.fillRect(0, 0, size, size);
     for (const item of items) {
-      const {x, y} = positions.get(item.id);
+      const {x, y, width} = positions.get(item.id);
+      const tileSize = size * width;
       await drawBoardPhoto(context, outfitPhoto(item), x * size - tileSize / 2, y * size - tileSize / 2, tileSize, tileSize);
     }
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
@@ -98,15 +98,42 @@ async function showOutfitImage(items, positions) {
 
 const outfitCanvas = document.getElementById('outfit-canvas');
 const outfitPositions = new Map();
+const outfitSize = document.getElementById('outfit-size');
+const smaller = document.getElementById('outfit-smaller');
+const larger = document.getElementById('outfit-larger');
+let activePiece;
+
+function outfitPosition(x, y, width) {
+  const half = width / 2;
+  const clamp = value => Math.min(1 - half, Math.max(half, value));
+  return {x: clamp(x), y: clamp(y), width};
+}
+
+function resizeOutfitPiece(delta) {
+  const {x, y, width} = outfitPositions.get(activePiece);
+  const nextWidth = Math.min(80, Math.max(16, Math.round(width * 100) + delta)) / 100;
+  outfitPositions.set(activePiece, outfitPosition(x, y, nextWidth));
+  renderOutfitCanvas(selectedOutfit());
+}
+
+smaller.onclick = () => resizeOutfitPiece(-8);
+larger.onclick = () => resizeOutfitPiece(8);
 
 function renderOutfitCanvas(items) {
   outfitCanvas.replaceChildren();
+  const activePosition = outfitPositions.get(activePiece);
+  const hasActivePiece = activePosition && items.some(item => item.id === activePiece);
+  outfitSize.hidden = outfitCanvas.hidden || !hasActivePiece;
+  smaller.disabled = !hasActivePiece || activePosition.width <= .16;
+  larger.disabled = !hasActivePiece || activePosition.width >= .8;
   if (outfitCanvas.hidden) return;
   for (const item of items) {
     const position = outfitPositions.get(item.id);
     if (!position) continue;
     const piece = document.createElement('button');
     piece.type = 'button';
+    piece.style.width = position.width * 100 + '%';
+    piece.setAttribute('aria-pressed', String(item.id === activePiece));
     piece.style.left = position.x * 100 + '%';
     piece.style.top = position.y * 100 + '%';
     const image = document.createElement('img');
@@ -123,9 +150,10 @@ function enableOutfitDrag(piece, item, placed) {
   piece.classList.add('outfit-draggable');
   const name = item.name || item.category;
   piece.setAttribute('aria-label', placed ? '移动' + name + '，方向键可调整位置' : '拖入画布：' + name);
-  const clamp = value => Math.min(.82, Math.max(.18, value));
   const place = (x, y) => {
-    outfitPositions.set(item.id, {x: clamp(x), y: clamp(y)});
+    activePiece = item.id;
+    const width = outfitPositions.get(item.id)?.width ?? .36;
+    outfitPositions.set(item.id, outfitPosition(x, y, width));
     renderOutfitCanvas(selectedOutfit());
   };
   piece.onkeydown = event => {
@@ -137,10 +165,12 @@ function enableOutfitDrag(piece, item, placed) {
       const index = [...outfitCanvas.children].indexOf(piece);
       place(position.x + offset[0], position.y + offset[1]);
       outfitCanvas.children[index]?.focus();
-    } else if (!placed && (event.key === 'Enter' || event.key === ' ')) {
+    } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
+      const position = outfitPositions.get(item.id);
       const offset = outfitPositions.size % 3 * .16;
-      place(.34 + offset, .5);
+      place(position?.x ?? .34 + offset, position?.y ?? .5);
+      larger.focus();
       outfitCanvas.scrollIntoView({block: 'nearest'});
     }
   };
@@ -148,7 +178,7 @@ function enableOutfitDrag(piece, item, placed) {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     const image = piece.querySelector('img').cloneNode();
-    const size = outfitCanvas.clientWidth * .36;
+    const size = outfitCanvas.clientWidth * (outfitPositions.get(item.id)?.width ?? .36);
     image.className = 'outfit-drag-preview';
     image.style.width = image.style.height = size + 'px';
     document.body.append(image);
@@ -164,6 +194,11 @@ function enableOutfitDrag(piece, item, placed) {
     };
     outfitCanvas.onpointerup = current => {
       if (current.pointerId !== pointerId) return;
+      if (placed && Math.hypot(current.clientX - event.clientX, current.clientY - event.clientY) < 5) {
+        const {x, y} = outfitPositions.get(item.id);
+        place(x, y);
+        return;
+      }
       const bounds = outfitCanvas.getBoundingClientRect();
       const x = (current.clientX - bounds.left) / bounds.width;
       const y = (current.clientY - bounds.top) / bounds.height;

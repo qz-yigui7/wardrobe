@@ -7,7 +7,7 @@ function outfitPhoto(item) {
 }
 
 function requestCutoutMask(rgba) {
-  cutoutWorker ??= new Worker('./cutout-worker.js?v=20');
+  cutoutWorker ??= new Worker('./cutout-worker.js?v=21');
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       cutoutWorker.terminate();
