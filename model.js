@@ -18,18 +18,37 @@ for (const button of styleButtons) {
   };
 }
 
+function modelLayer(source, kind, alt, fit) {
+  const layer = document.createElement('img');
+  layer.className = 'model-layer model-' + kind;
+  layer.alt = alt;
+  layer.src = source;
+  if (fit) {
+    layer.classList.add('model-fitted');
+    for (const [key, value] of Object.entries(fit)) layer.style[key] = (value * 100) + '%';
+  }
+  return layer;
+}
+
+const feet = [
+  {left: .382, top: .878, width: .105, height: .090},
+  {left: .685, top: .879, width: .111, height: .092}
+];
+
 function renderModel(items) {
   const slots = new Map(items.map(item => [modelSlots.get(item.category), item]));
   const layers = [];
   for (const [slot, item] of slots) {
     const cutout = outfitCutouts.get(item);
     if (!cutout) continue;
-    const layer = document.createElement('img');
+    const alt = item.name || item.category;
+    const fit = garmentFits.get(item);
+    if (slot === 'shoes' && fit) {
+      fit.forEach((shoe, index) => layers.push(modelLayer(shoe, 'shoes', alt, feet[index])));
+      continue;
+    }
     const skirt = slot === 'dress' && !item.sleeve && !/连衣|连身/.test(item.name);
-    layer.className = 'model-layer model-' + (skirt ? 'skirt' : slot);
-    layer.alt = item.name || item.category;
-    layer.src = cutout;
-    layers.push(layer);
+    layers.push(modelLayer(cutout, skirt ? 'skirt' : slot, alt, fit));
   }
   document.getElementById('model-layers').replaceChildren(...layers);
 }

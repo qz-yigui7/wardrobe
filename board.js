@@ -38,8 +38,9 @@ async function makeOutfitImage(items) {
   for (const {image, box, style} of layers) {
     await image.decode();
     const fit = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-    const drawnWidth = image.naturalWidth * fit;
-    const drawnHeight = image.naturalHeight * fit;
+    const fillsBox = style.objectFit === 'fill';
+    const drawnWidth = fillsBox ? box.width : image.naturalWidth * fit;
+    const drawnHeight = fillsBox ? box.height : image.naturalHeight * fit;
     const alignBottom = style.objectPosition === '50% 100%' || style.objectPosition.endsWith('bottom');
     const topOffset = alignBottom ? box.height - drawnHeight : 0;
     const x = (box.left - origin.left + (box.width - drawnWidth) / 2) * raster;

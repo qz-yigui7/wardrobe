@@ -7,7 +7,7 @@ function outfitPhoto(item) {
 }
 
 function requestCutoutMask(rgba) {
-  cutoutWorker ??= new Worker('./cutout-worker.js?v=15');
+  cutoutWorker ??= new Worker('./cutout-worker.js?v=16');
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       cutoutWorker.terminate();
@@ -79,7 +79,9 @@ async function processOutfitCutouts() {
       status.textContent = '正在为选中的衣物去背景…';
       exportButton.disabled = true;
       try {
-        outfitCutouts.set(item, await cutOutPhoto(item.photo));
+        const cutout = await cutOutPhoto(item.photo);
+        outfitCutouts.set(item, cutout);
+        await prepareGarmentFit(item, cutout).catch(error => console.warn('Garment fit:', error.message));
       } catch (error) {
         console.warn('Outfit background removal:', error.message);
         outfitCutouts.set(item, null);

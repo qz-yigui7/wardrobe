@@ -268,3 +268,4 @@ footer { justify-content: flex-end; }
 }
 #cutout-status { color: var(--muted); margin: 10px 0 0; font-size: .9rem; }
 #cutout-status:empty { display: none; }
+.model-fitted { object-fit: fill; filter: drop-shadow(0 1px 1px #263b5820); }
