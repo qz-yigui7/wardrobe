@@ -15,31 +15,6 @@ main {
   padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
     max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
-.cover {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 345px;
-  margin-bottom: 22px;
-  overflow: hidden;
-  border-radius: 28px;
-  background: #dbe5f2;
-}
-.cover-title {
-  align-self: center;
-  z-index: 1;
-  padding: 30px 0 30px clamp(24px, 6vw, 75px);
-}
-.cover-image {
-  position: relative;
-  background: url("shirt.jpg") center / cover no-repeat;
-}
-.cover-image::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 23%;
-  background: linear-gradient(90deg, #dbe5f2, transparent);
-}
 h1 {
   margin: 0;
   font-size: clamp(42px, 7vw, 76px);
@@ -167,15 +142,6 @@ footer { justify-content: flex-end; }
 .danger { color: #a22522; margin-right: auto; }
 [hidden] { display: none !important; }
 @media (max-width: 580px) {
-  .cover { grid-template-columns: 1fr; min-height: 0; margin-bottom: 16px; }
-  .cover-title { padding: 24px 10px 0; text-align: center; }
-  .cover-image { min-height: clamp(185px, 58vw, 252px); }
-  .cover-image::before {
-    inset: 0 0 auto;
-    width: 100%;
-    height: 20%;
-    background: linear-gradient(#dbe5f2, transparent);
-  }
   .toolbar button { padding-inline: 11px; }
 }
 #sleeve-filters { margin-top: 4px; }
@@ -191,21 +157,44 @@ footer { justify-content: flex-end; }
 .collection-bar .muted { margin: 0; }
 #outfit-toggle[aria-pressed=true] { background: var(--blue); color: #fff; }
 .outfit {
-  margin-bottom: 14px;
-  padding: 14px;
-  border-radius: 20px;
-  background: #e9f0f8;
-}
-#outfit-status { color: var(--muted); margin: 8px 0; }
-#outfit-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(135px, 44%), 1fr));
-  gap: 8px;
+  place-items: center;
+  min-height: clamp(210px, 66vw, 350px);
+  margin-bottom: 16px;
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 28px;
+  background: #e9f0f8;
+  text-align: center;
 }
-#outfit-grid .card { border-radius: 12px; }
-#outfit-grid .card img { aspect-ratio: 1; object-fit: contain; background: #f7f8fa; }
-#outfit-grid .card strong { font-size: .92rem; }
-#outfit-grid .card :is(strong, small) { padding-inline: 8px; }
+.outfit h1 { font-size: clamp(26px, 6.7vw, 48px); }
+#outfit-grid:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+#outfit-grid button {
+  flex: 0 1 min(44%, 240px);
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+}
+#outfit-grid button:only-child { flex-basis: min(78%, 280px); }
+#outfit-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.screen-reader-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
 #grid .card[aria-pressed] {
   position: relative;
   border: 2px solid transparent;

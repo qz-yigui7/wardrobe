@@ -81,24 +81,26 @@ $('export-outfit').onclick = () => {
 };
 
 function renderOutfit() {
-  $('outfit').hidden = !outfitMode && selectedItems.size === 0;
   $('outfit-toggle').setAttribute('aria-pressed', String(outfitMode));
   $('outfit-toggle').textContent = outfitMode ? '完成选择' : selectedItems.size ? '继续搭配' : '搭配衣服';
-  if ($('outfit').hidden) return;
   const selected = selectedOutfit();
   $('export-outfit').hidden = selected.length === 0;
   $('clear-outfit').hidden = selected.length === 0;
-  $('outfit-status').textContent = selected.length
-    ? '已选 ' + selected.length + ' 件，点击预览中的衣物可移除。'
-    : '点击下方的衣服和鞋子加入搭配。';
+  $('outfit-title').hidden = selected.length > 0;
+  $('outfit-grid').hidden = selected.length === 0;
   $('outfit-grid').replaceChildren(...selected.map(item => {
-    const card = clothingCard(item, () => {
+    const card = document.createElement('button');
+    const photo = document.createElement('img');
+    card.type = 'button';
+    card.setAttribute('aria-label', '从搭配移除' + (item.name || item.category));
+    photo.src = outfitPhoto(item);
+    photo.alt = '';
+    card.append(photo);
+    card.onclick = () => {
       selectedItems.delete(item.id);
       render();
-      ($('outfit-grid').querySelector('button') || $('outfit-toggle')).focus();
-    });
-    card.querySelector('img').src = outfitPhoto(item);
-    card.setAttribute('aria-label', '从搭配移除' + (item.name || item.category));
+      ($('outfit-grid').querySelector('button') || $('open-menu')).focus();
+    };
     return card;
   }));
   if (!selected.length) $('cutout-status').textContent = '';

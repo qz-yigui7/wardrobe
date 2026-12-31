@@ -6,34 +6,29 @@
 <meta name="theme-color" content="#f5f5f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>我的衣柜</title>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="matte.js?v=18" defer></script>
-<script src="cutout.js?v=18" defer></script>
-<script src="board.js?v=18" defer></script>
-<script src="app.js?v=18" defer></script>
+<script src="matte.js?v=19" defer></script>
+<script src="cutout.js?v=19" defer></script>
+<script src="board.js?v=19" defer></script>
+<script src="app.js?v=19" defer></script>
 </head>
 <body>
 <main>
-<header class="cover">
-<div class="cover-title"><h1>我的衣柜</h1></div>
-<div class="cover-image" aria-hidden="true"></div>
-</header>
+<section id="outfit" class="outfit" aria-label="搭配展示">
+<h1 id="outfit-title">开启美丽的一天</h1>
+<div id="outfit-grid" aria-label="已选衣物" hidden></div>
+<p id="cutout-status" class="screen-reader-only" role="status"></p>
+</section>
 <div class="toolbar">
 <button id="open-menu" class="quiet" type="button" aria-controls="wardrobe-menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span> 菜单</button>
 <label class="search"><span aria-hidden="true"></span><input id="search" type="search" placeholder="搜索衣服" aria-label="搜索衣服"></label>
 </div>
 <p id="count" class="muted"></p>
-<section id="outfit" class="outfit" aria-labelledby="outfit-title" hidden>
-<h2 id="outfit-title">搭配板</h2>
-<p id="outfit-status" role="status"></p>
-<div id="outfit-grid" aria-label="已选衣物"></div>
-<p id="cutout-status" role="status"></p>
-<p id="board-error" role="status" hidden></p>
-</section>
 <section id="grid" aria-label="衣服列表"></section>
 <section id="empty" hidden><img src="icon-180.png" class="empty-icon" width="52" height="52" alt=""><h2 id="empty-title"></h2><p id="empty-text"></p></section>
+<p id="board-error" role="status" hidden></p>
 <p id="notice" role="status"></p>
 </main>
 <dialog id="wardrobe-menu" aria-labelledby="menu-title">
