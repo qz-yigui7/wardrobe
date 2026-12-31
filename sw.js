@@ -1,5 +1,5 @@
-const CACHE = 'wardrobe-v19';
-const FILES = ['./', './index.html', './style.css?v=19', './board.js?v=19', './matte.js?v=19', './cutout.js?v=19', './app.js?v=19', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'wardrobe-v20';
+const FILES = ['./', './index.html', './style.css?v=20', './board.js?v=20', './matte.js?v=20', './cutout.js?v=20', './app.js?v=20', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));

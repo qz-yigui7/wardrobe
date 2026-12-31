@@ -7,6 +7,7 @@ let items = [];
 let activeCategory = '';
 let activeSleeve = '';
 let outfitMode = false;
+let arrangingOutfit = false;
 const selectedItems = new Set();
 let editingId;
 let photo;
@@ -77,7 +78,8 @@ $('wardrobe-menu').onclick = event => {
 
 $('export-outfit').onclick = () => {
   closeMenu();
-  showOutfitImage(selectedOutfit());
+  const placed = selectedOutfit().filter(item => outfitPositions.has(item.id));
+  showOutfitImage(placed.length ? placed : selectedOutfit(), placed.length ? new Map(outfitPositions) : null);
 };
 
 function renderOutfit() {
@@ -92,17 +94,26 @@ function renderOutfit() {
     const card = document.createElement('button');
     const photo = document.createElement('img');
     card.type = 'button';
-    card.setAttribute('aria-label', '从搭配移除' + (item.name || item.category));
     photo.src = outfitPhoto(item);
     photo.alt = '';
+    photo.draggable = false;
     card.append(photo);
-    card.onclick = () => {
-      selectedItems.delete(item.id);
-      render();
-      ($('outfit-grid').querySelector('button') || $('open-menu')).focus();
-    };
+    if (arrangingOutfit) {
+      enableOutfitDrag(card, item, false);
+    } else {
+      card.setAttribute('aria-label', '从搭配移除' + (item.name || item.category));
+      card.onclick = () => {
+        selectedItems.delete(item.id);
+        outfitPositions.delete(item.id);
+        render();
+        ($('outfit-grid').querySelector('button') || $('open-menu')).focus();
+      };
+    }
     return card;
   }));
+  $('outfit').classList.toggle('arranging', arrangingOutfit);
+  outfitCanvas.hidden = !arrangingOutfit;
+  renderOutfitCanvas(selected);
   if (!selected.length) $('cutout-status').textContent = '';
   processOutfitCutouts();
 }
@@ -116,6 +127,8 @@ function render() {
     [item.name, item.category, sleeveOf(item), item.color, item.season, item.notes]
       .some(value => value.toLowerCase().includes(query))
   );
+  $('count').hidden = $('grid').hidden = arrangingOutfit;
+  $('search').closest('label').hidden = arrangingOutfit;
   $('count').textContent = visible.length + ' 件衣服';
   $('grid').replaceChildren(...visible.map(item => {
     const card = clothingCard(item, () => {
@@ -123,7 +136,10 @@ function render() {
         showEditor(item);
         return;
       }
-      if (selectedItems.has(item.id)) selectedItems.delete(item.id);
+      if (selectedItems.has(item.id)) {
+        selectedItems.delete(item.id);
+        outfitPositions.delete(item.id);
+      }
       else selectedItems.add(item.id);
       card.setAttribute('aria-pressed', String(selectedItems.has(item.id)));
       renderOutfit();
@@ -131,7 +147,7 @@ function render() {
     if (outfitMode) card.setAttribute('aria-pressed', String(selectedItems.has(item.id)));
     return card;
   }));
-  $('empty').hidden = visible.length > 0;
+  $('empty').hidden = arrangingOutfit || visible.length > 0;
   $('empty-title').textContent = items.length ? '没有符合条件的衣服' : '衣柜还是空的';
   $('empty-text').textContent = items.length ? '试试其他分类或搜索词。' : '拍一张照片，把第一件衣服放进衣柜。';
   renderOutfit();
@@ -301,12 +317,15 @@ $('category').onchange = updateSleeveField;
 $('search').oninput = render;
 $('outfit-toggle').onclick = () => {
   closeMenu();
+  arrangingOutfit = outfitMode && selectedItems.size > 0;
   outfitMode = !outfitMode;
   render();
 };
 $('clear-outfit').onclick = () => {
   closeMenu();
   selectedItems.clear();
+  outfitPositions.clear();
+  arrangingOutfit = false;
   render();
   $('open-menu').focus();
 };

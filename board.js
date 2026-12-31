@@ -15,7 +15,21 @@ async function drawBoardPhoto(context, source, x, y, width, height) {
   }
 }
 
-async function makeOutfitImage(items) {
+async function makeOutfitImage(items, positions) {
+  if (positions) {
+    const canvas = document.createElement('canvas');
+    const size = 1200;
+    const tileSize = size * .36;
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, size, size);
+    for (const item of items) {
+      const {x, y} = positions.get(item.id);
+      await drawBoardPhoto(context, outfitPhoto(item), x * size - tileSize / 2, y * size - tileSize / 2, tileSize, tileSize);
+    }
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
+  }
   const tile = 260;
   const columns = Math.min(3, items.length);
   const rows = Math.ceil(items.length / columns);
@@ -47,13 +61,13 @@ async function makeOutfitImage(items) {
   return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
 }
 
-async function showOutfitImage(items) {
+async function showOutfitImage(items, positions) {
   const button = document.getElementById('export-outfit');
   const error = document.getElementById('board-error');
   button.disabled = true;
   error.hidden = true;
   try {
-    const blob = await makeOutfitImage(items);
+    const blob = await makeOutfitImage(items, positions);
     if (!blob) throw new Error('无法生成图片');
     const file = new File([blob], '我的搭配.jpg', {type: blob.type});
     if (boardImageUrl) URL.revokeObjectURL(boardImageUrl);
@@ -80,4 +94,84 @@ async function showOutfitImage(items) {
   } finally {
     button.disabled = false;
   }
+}
+
+const outfitCanvas = document.getElementById('outfit-canvas');
+const outfitPositions = new Map();
+
+function renderOutfitCanvas(items) {
+  outfitCanvas.replaceChildren();
+  if (outfitCanvas.hidden) return;
+  for (const item of items) {
+    const position = outfitPositions.get(item.id);
+    if (!position) continue;
+    const piece = document.createElement('button');
+    piece.type = 'button';
+    piece.style.left = position.x * 100 + '%';
+    piece.style.top = position.y * 100 + '%';
+    const image = document.createElement('img');
+    image.src = outfitPhoto(item);
+    image.alt = '';
+    image.draggable = false;
+    piece.append(image);
+    enableOutfitDrag(piece, item, true);
+    outfitCanvas.append(piece);
+  }
+}
+
+function enableOutfitDrag(piece, item, placed) {
+  piece.classList.add('outfit-draggable');
+  const name = item.name || item.category;
+  piece.setAttribute('aria-label', placed ? '移动' + name + '，方向键可调整位置' : '拖入画布：' + name);
+  const clamp = value => Math.min(.82, Math.max(.18, value));
+  const place = (x, y) => {
+    outfitPositions.set(item.id, {x: clamp(x), y: clamp(y)});
+    renderOutfitCanvas(selectedOutfit());
+  };
+  piece.onkeydown = event => {
+    const offsets = {ArrowLeft: [-.04, 0], ArrowRight: [.04, 0], ArrowUp: [0, -.04], ArrowDown: [0, .04]};
+    const offset = offsets[event.key];
+    if (placed && offset) {
+      event.preventDefault();
+      const position = outfitPositions.get(item.id);
+      const index = [...outfitCanvas.children].indexOf(piece);
+      place(position.x + offset[0], position.y + offset[1]);
+      outfitCanvas.children[index]?.focus();
+    } else if (!placed && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      const offset = outfitPositions.size % 3 * .16;
+      place(.34 + offset, .5);
+      outfitCanvas.scrollIntoView({block: 'nearest'});
+    }
+  };
+  piece.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    const image = piece.querySelector('img').cloneNode();
+    const size = outfitCanvas.clientWidth * .36;
+    image.className = 'outfit-drag-preview';
+    image.style.width = image.style.height = size + 'px';
+    document.body.append(image);
+    const {pointerId} = event;
+    outfitCanvas.setPointerCapture(pointerId);
+    const move = current => {
+      image.style.left = current.clientX + 'px';
+      image.style.top = current.clientY + 'px';
+    };
+    move(event);
+    outfitCanvas.onpointermove = current => {
+      if (current.pointerId === pointerId) move(current);
+    };
+    outfitCanvas.onpointerup = current => {
+      if (current.pointerId !== pointerId) return;
+      const bounds = outfitCanvas.getBoundingClientRect();
+      const x = (current.clientX - bounds.left) / bounds.width;
+      const y = (current.clientY - bounds.top) / bounds.height;
+      if (x >= 0 && x <= 1 && y >= 0 && y <= 1) place(x, y);
+    };
+    outfitCanvas.onlostpointercapture = () => {
+      image.remove();
+      outfitCanvas.onpointermove = outfitCanvas.onpointerup = outfitCanvas.onlostpointercapture = null;
+    };
+  };
 }
