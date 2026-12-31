@@ -65,19 +65,20 @@ function selectedOutfit() {
     .sort((a, b) => outfitOrder.indexOf(a.category) - outfitOrder.indexOf(b.category));
 }
 
-function updateModelOverlay() {
-  const show = $('show-overlay').getAttribute('aria-pressed') === 'true';
-  renderModel(show ? Array.from(selectedItems, id => items.find(item => item.id === id)).filter(Boolean) : []);
+function closeMenu() {
+  if ($('wardrobe-menu').open) $('wardrobe-menu').close();
 }
 
-$('show-overlay').onclick = () => {
-  const enable = $('show-overlay').getAttribute('aria-pressed') !== 'true';
-  $('show-overlay').setAttribute('aria-pressed', String(enable));
-  $('show-overlay').textContent = enable ? '隐藏叠穿' : '显示叠穿';
-  updateModelOverlay();
+$('open-menu').onclick = () => $('wardrobe-menu').showModal();
+$('wardrobe-menu').onclick = event => {
+  if (event.target === $('wardrobe-menu') &&
+      event.clientX > $('wardrobe-menu').getBoundingClientRect().right) closeMenu();
 };
 
-$('export-outfit').onclick = () => showOutfitImage(selectedOutfit());
+$('export-outfit').onclick = () => {
+  closeMenu();
+  showOutfitImage(selectedOutfit());
+};
 
 function renderOutfit() {
   $('outfit').hidden = !outfitMode && selectedItems.size === 0;
@@ -85,9 +86,7 @@ function renderOutfit() {
   $('outfit-toggle').textContent = outfitMode ? '完成选择' : selectedItems.size ? '继续搭配' : '搭配衣服';
   if ($('outfit').hidden) return;
   const selected = selectedOutfit();
-  updateModelOverlay();
   $('export-outfit').hidden = selected.length === 0;
-  $('show-overlay').hidden = selected.length === 0;
   $('clear-outfit').hidden = selected.length === 0;
   $('outfit-status').textContent = selected.length
     ? '已选 ' + selected.length + ' 件，点击预览中的衣物可移除。'
@@ -133,7 +132,6 @@ function render() {
   $('empty').hidden = visible.length > 0;
   $('empty-title').textContent = items.length ? '没有符合条件的衣服' : '衣柜还是空的';
   $('empty-text').textContent = items.length ? '试试其他分类或搜索词。' : '拍一张照片，把第一件衣服放进衣柜。';
-  $('first').hidden = items.length > 0;
   renderOutfit();
 }
 
@@ -147,6 +145,7 @@ function showEditor(item) {
   photo = item?.photo;
   $('item-form').reset();
   $('editor-title').textContent = editingId ? '编辑衣服' : '录入衣服';
+  closeMenu();
   $('category').value = item?.category ?? activeCategory;
   $('sleeve').value = item ? sleeveOf(item) : '';
   updateSleeveField();
@@ -264,7 +263,7 @@ function updateTabs() {
   for (const button of $('categories').children) {
     button.setAttribute('aria-pressed', String(button.value === activeCategory));
   }
-  $('sleeve-filters').hidden = Boolean(activeCategory && !sleeveCategories.has(activeCategory));
+  $('menu-sleeves').hidden = Boolean(activeCategory && !sleeveCategories.has(activeCategory));
   for (const button of $('sleeve-filters').children) {
     button.setAttribute('aria-pressed', String(button.value === activeSleeve));
   }
@@ -274,6 +273,7 @@ for (const category of ['', ...categories]) {
   button.value = category;
   button.textContent = category || '全部';
   button.onclick = () => {
+    closeMenu();
     activeCategory = category;
     if (category && !sleeveCategories.has(category)) activeSleeve = '';
     updateTabs();
@@ -286,6 +286,7 @@ for (const sleeve of ['', ...sleeveLengths, '未标注']) {
   button.value = sleeve;
   button.textContent = sleeve || '不限袖长';
   button.onclick = () => {
+    closeMenu();
     activeSleeve = sleeve;
     updateTabs();
     render();
@@ -297,15 +298,17 @@ $('category').append(new Option('请选择', ''), ...categories.map(category => 
 $('category').onchange = updateSleeveField;
 $('search').oninput = render;
 $('outfit-toggle').onclick = () => {
+  closeMenu();
   outfitMode = !outfitMode;
   render();
 };
 $('clear-outfit').onclick = () => {
+  closeMenu();
   selectedItems.clear();
   render();
-  $('outfit-toggle').focus();
+  $('open-menu').focus();
 };
-$('add').onclick = $('first').onclick = () => showEditor();
+$('add').onclick = () => showEditor();
 $('camera-button').onclick = () => $('camera').click();
 $('album-button').onclick = () => $('album').click();
 $('camera').onchange = $('album').onchange = selectPhoto;
@@ -318,6 +321,7 @@ $('editor').oncancel = event => {
 
 $('backup').onclick = () => {
   if (!database) return;
+  closeMenu();
   $('backup-status').textContent = '';
   $('backup-dialog').showModal();
 };

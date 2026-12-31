@@ -36,7 +36,7 @@ self.onmessage = async ({data}) => {
     let foreground = 0;
     for (let index = 0; index < area; index++) {
       const confidence = (scores[index] - min) / (max - min);
-      const blend = Math.max(0, Math.min(1, (confidence - .2) / .68));
+      const blend = Math.max(0, Math.min(1, (confidence - .135) / .75));
       alpha[index] = Math.round(255 * blend * blend * (3 - 2 * blend));
       if (alpha[index] >= 120) foreground++;
     }

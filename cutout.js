@@ -7,7 +7,7 @@ function outfitPhoto(item) {
 }
 
 function requestCutoutMask(rgba) {
-  cutoutWorker ??= new Worker('./cutout-worker.js?v=16');
+  cutoutWorker ??= new Worker('./cutout-worker.js?v=17');
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       cutoutWorker.terminate();
@@ -40,30 +40,37 @@ async function cutOutPhoto(source) {
   maskContext.drawImage(image, 0, 0, side, side);
   const alpha = await requestCutoutMask(maskContext.getImageData(0, 0, side, side).data);
   const mask = maskContext.createImageData(side, side);
-  let left = side, top = side, right = 0, bottom = 0;
-  for (let index = 0; index < alpha.length; index++) {
-    mask.data[index * 4 + 3] = alpha[index];
-    if (alpha[index] < 48) continue;
-    const x = index % side;
-    const y = Math.floor(index / side);
+  for (let index = 0; index < alpha.length; index++) mask.data[index * 4 + 3] = alpha[index];
+  maskContext.putImageData(mask, 0, 0);
+
+  const scale = Math.min(1, 1120 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  const width = canvas.width = Math.max(1, Math.round(image.width * scale));
+  const height = canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext('2d', {willReadFrequently: true});
+  context.drawImage(maskCanvas, 0, 0, width, height);
+  const enlargedMask = context.getImageData(0, 0, width, height);
+  context.clearRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  const photo = context.getImageData(0, 0, width, height);
+  const refined = refineMatte(photo.data, enlargedMask.data, width, height);
+  let left = width, top = height, right = 0, bottom = 0;
+  for (let i = 0; i < refined.length; i++) {
+    photo.data[i * 4 + 3] = refined[i];
+    if (refined[i] < 48) continue;
+    const x = i % width;
+    const y = Math.floor(i / width);
     left = Math.min(left, x);
     top = Math.min(top, y);
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  maskContext.putImageData(mask, 0, 0);
-  const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
-  const x = Math.max(0, Math.floor((left - 3) / side * width));
-  const y = Math.max(0, Math.floor((top - 3) / side * height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.min(width, Math.ceil((right + 4) / side * width)) - x;
-  canvas.height = Math.min(height, Math.ceil((bottom + 4) / side * height)) - y;
-  const context = canvas.getContext('2d');
-  context.drawImage(image, -x, -y, width, height);
-  context.globalCompositeOperation = 'destination-in';
-  context.drawImage(maskCanvas, -x, -y, width, height);
+  if (left >= right || top >= bottom) throw new Error('No usable subject');
+  const x = Math.max(0, left - 6);
+  const y = Math.max(0, top - 6);
+  canvas.width = Math.min(width, right + 7) - x;
+  canvas.height = Math.min(height, bottom + 7) - y;
+  canvas.getContext('2d').putImageData(photo, -x, -y);
   return canvas.toDataURL('image/png');
 }
 
@@ -81,7 +88,6 @@ async function processOutfitCutouts() {
       try {
         const cutout = await cutOutPhoto(item.photo);
         outfitCutouts.set(item, cutout);
-        await prepareGarmentFit(item, cutout).catch(error => console.warn('Garment fit:', error.message));
       } catch (error) {
         console.warn('Outfit background removal:', error.message);
         outfitCutouts.set(item, null);

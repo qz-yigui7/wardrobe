@@ -16,43 +16,11 @@ async function drawBoardPhoto(context, source, x, y, width, height) {
 }
 
 async function makeOutfitImage(items) {
-  const stage = document.getElementById('outfit-model');
-  const {width, height} = stage.getBoundingClientRect();
-  const raster = Math.min(3, 850 / Math.max(width, height));
-  const modelCanvas = document.createElement('canvas');
-  modelCanvas.width = Math.round(width * raster);
-  modelCanvas.height = Math.round(height * raster);
-  const modelContext = modelCanvas.getContext('2d');
-  const model = document.getElementById('model-base');
-  await model.decode();
-  const half = Math.floor(model.naturalWidth / 2);
-  const sourceX = model.dataset.hair === 'straight' ? model.naturalWidth - half : 0;
-  modelContext.drawImage(model, sourceX, 0, half, model.naturalHeight, 0, 0, modelCanvas.width, modelCanvas.height);
-
-  const origin = stage.getBoundingClientRect();
-  const layers = [...stage.querySelectorAll('.model-layer')].map(image => ({
-    image,
-    box: image.getBoundingClientRect(),
-    style: getComputedStyle(image)
-  })).sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex));
-  for (const {image, box, style} of layers) {
-    await image.decode();
-    const fit = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-    const fillsBox = style.objectFit === 'fill';
-    const drawnWidth = fillsBox ? box.width : image.naturalWidth * fit;
-    const drawnHeight = fillsBox ? box.height : image.naturalHeight * fit;
-    const alignBottom = style.objectPosition === '50% 100%' || style.objectPosition.endsWith('bottom');
-    const topOffset = alignBottom ? box.height - drawnHeight : 0;
-    const x = (box.left - origin.left + (box.width - drawnWidth) / 2) * raster;
-    const y = (box.top - origin.top + topOffset) * raster;
-    modelContext.drawImage(image, x, y, drawnWidth * raster, drawnHeight * raster);
-  }
-
   const tile = 260;
   const columns = Math.min(3, items.length);
   const rows = Math.ceil(items.length / columns);
-  const logicalWidth = 384 + columns * tile;
-  const logicalHeight = Math.max(600, 98 + rows * tile);
+  const logicalWidth = 44 + columns * tile;
+  const logicalHeight = 100 + rows * tile;
   const scale = Math.min(1, 3072 / logicalHeight);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(logicalWidth * scale);
@@ -64,10 +32,9 @@ async function makeOutfitImage(items) {
   context.fillStyle = '#1d1d1f';
   context.font = 'bold 34px sans-serif';
   context.fillText('我的搭配', 32, 60);
-  context.drawImage(modelCanvas, 32, 92, 320, 480);
 
   for (const [index, item] of items.entries()) {
-    const x = 380 + index % columns * tile;
+    const x = 32 + index % columns * tile;
     const y = 90 + Math.floor(index / columns) * tile;
     context.fillStyle = '#fff';
     context.fillRect(x, y, 240, 240);
